@@ -1,0 +1,12 @@
+{
+  "name": "liya-birthday-website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npx serve ."
+  },
+  "dependencies": {
+    "lenis": "^1.3.8",
+    "motion": "^12.23.24"
+  }
+}
