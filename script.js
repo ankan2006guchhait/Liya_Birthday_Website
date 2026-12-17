@@ -11,11 +11,13 @@ function frame(time) { lenis.raf(time); requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
 
 function startMusic() {
-  music.play().then(() => { musicBtn.classList.add("playing"); $(".music-label").textContent = "Pause music"; }).catch(() => {});
+  music.play().then(() => { musicBtn.classList.add("playing"); musicBtn.setAttribute("aria-label", "Pause birthday music"); $(".music-label").textContent = "Pause music"; }).catch(() => {});
 }
+// Try on page load. Browsers may block audible autoplay until the visitor interacts.
+startMusic();
 musicBtn.addEventListener("click", () => {
   if (music.paused) startMusic();
-  else { music.pause(); musicBtn.classList.remove("playing"); $(".music-label").textContent = "Play music"; }
+  else { music.pause(); musicBtn.classList.remove("playing"); musicBtn.setAttribute("aria-label", "Play birthday music"); $(".music-label").textContent = "Play music"; }
 });
 
 async function playIntro() {
@@ -67,13 +69,27 @@ if (!reduced && matchMedia("(hover: hover)").matches) {
 }
 
 const lightbox = $("#lightbox"), lightboxImage = $(".lightbox img"), lightboxCaption = $(".lightbox p");
-$$(".story-photo").forEach(photo => photo.addEventListener("click", () => { lightboxImage.src = photo.dataset.image; lightboxImage.alt = photo.dataset.alt; lightboxCaption.textContent = photo.querySelector("span").textContent; lightbox.classList.add("open"); lightbox.setAttribute("aria-hidden", "false"); $(".lightbox-close").focus(); }));
+function openLightbox(photo) {
+  lightboxImage.src = photo.dataset.image;
+  lightboxImage.alt = photo.dataset.alt;
+  lightboxCaption.textContent = photo.querySelector("span")?.textContent || photo.dataset.alt;
+  lightbox.classList.add("open");
+  lightbox.setAttribute("aria-hidden", "false");
+  $(".lightbox-close").focus();
+}
+$$('.story-photo, .hero-photo').forEach(photo => photo.addEventListener('click', () => openLightbox(photo)));
 function closeLightbox() { lightbox.classList.remove("open"); lightbox.setAttribute("aria-hidden", "true"); }
 $(".lightbox-close").addEventListener("click", closeLightbox); lightbox.addEventListener("click", e => { if (e.target === lightbox) closeLightbox(); });
 
 const overlay = $("#secretOverlay");
-$("#unlockBtn").addEventListener("click", () => { overlay.classList.add("open"); overlay.setAttribute("aria-hidden", "false"); setTimeout(() => overlay.classList.add("revealed"), reduced ? 0 : 250); $(".secret-close").focus(); });
-function closeSecret() { overlay.classList.remove("open", "revealed"); overlay.setAttribute("aria-hidden", "true"); $("#unlockBtn").focus(); }
+const secretCard = $("#secretCard");
+secretCard.addEventListener("wheel", event => {
+  if (!overlay.classList.contains("open")) return;
+  event.preventDefault();
+  secretCard.scrollTop += event.deltaY;
+}, { passive: false });
+$("#unlockBtn").addEventListener("click", () => { lenis.stop(); overlay.classList.add("open"); overlay.setAttribute("aria-hidden", "false"); setTimeout(() => overlay.classList.add("revealed"), reduced ? 0 : 250); $(".secret-close").focus(); });
+function closeSecret() { overlay.classList.remove("open", "revealed"); overlay.setAttribute("aria-hidden", "true"); lenis.start(); $("#unlockBtn").focus(); }
 $(".secret-close").addEventListener("click", closeSecret);
 
 const canvas = $("#celebrationCanvas"), context = canvas.getContext("2d"); let particles = [], animationId;
