@@ -20,6 +20,23 @@ musicBtn.addEventListener("click", () => {
   else { music.pause(); musicBtn.classList.remove("playing"); musicBtn.setAttribute("aria-label", "Play birthday music"); $(".music-label").textContent = "Play music"; }
 });
 
+const secretSong = $("#secretSong"), audioCard = $(".audio-card"), audioPlayBtn = $("#audioPlayBtn");
+const audioPlayIcon = $(".audio-play-icon"), audioPlayLabel = $(".audio-play-label"), audioNote = $("#audioNote");
+function setSecretSongState(playing) {
+  audioCard.classList.toggle("is-playing", playing);
+  audioPlayBtn.setAttribute("aria-label", playing ? "Pause my voice message" : "Play my voice message");
+  audioPlayIcon.textContent = playing ? "Ⅱ" : "▶";
+  audioPlayLabel.textContent = playing ? "Pause message" : "Listen to my message";
+}
+audioPlayBtn.addEventListener("click", () => {
+  if (secretSong.paused) {
+    secretSong.play().catch(() => { audioNote.textContent = "Add your recorded voice message at music/secret-song.mp3, then press play."; });
+  } else secretSong.pause();
+});
+secretSong.addEventListener("playing", () => { setSecretSongState(true); audioNote.textContent = "A little piece of my heart, just for you. ♡"; });
+secretSong.addEventListener("pause", () => setSecretSongState(false));
+secretSong.addEventListener("ended", () => { setSecretSongState(false); audioNote.textContent = "I hope you can feel how much you mean to me. ♡"; });
+
 async function playIntro() {
   if (reduced) { $(".intro-copy").style.display = "none"; animate(".intro-title", { opacity: 1 }, { duration: .3 }); animate("#beginBtn", { opacity: 1 }, { duration: .3 }); return; }
   const lines = $$(".intro-copy p");
@@ -53,7 +70,7 @@ countdown(); setInterval(countdown, 1000);
 if (!reduced) {
   inView(".letter", () => animate(".letter p", { opacity: [0, 1], y: [30, 0], filter: ["blur(8px)", "blur(0px)"] }, { duration: .7, delay: stagger(.13), easing: [0.16, 1, .3, 1] }), { amount: .18 });
   inView(".photo-story", () => animate(".photo-heading, .story-photo, .photo-quote", { opacity: [0, 1], scale: [.92, 1], filter: ["blur(10px)", "blur(0px)"] }, { duration: .8, delay: stagger(.1), easing: [0.16, 1, .3, 1] }), { amount: .15 });
-  inView(".countdown-section, .memory-heading, .secret-section, .celebration, .ending", element => animate(element.children, { opacity: [0, 1], y: [25, 0] }, { duration: .7, delay: stagger(.09), easing: [0.16, 1, .3, 1] }), { amount: .18 });
+  inView(".countdown-section, .memory-heading, .secret-section, .audio-section, .celebration, .ending", element => animate(element.children, { opacity: [0, 1], y: [25, 0] }, { duration: .7, delay: stagger(.09), easing: [0.16, 1, .3, 1] }), { amount: .18 });
 }
 
 const memories = $$(".memory");
@@ -83,12 +100,25 @@ $(".lightbox-close").addEventListener("click", closeLightbox); lightbox.addEvent
 
 const overlay = $("#secretOverlay");
 const secretCard = $("#secretCard");
+let secretTouchY = 0;
+overlay.addEventListener("touchstart", event => {
+  if (!overlay.classList.contains("open") || event.touches.length !== 1) return;
+  secretTouchY = event.touches[0].clientY;
+}, { passive: true });
+overlay.addEventListener("touchmove", event => {
+  if (!overlay.classList.contains("open") || event.touches.length !== 1) return;
+  const touchY = event.touches[0].clientY;
+  const scrollArea = matchMedia("(max-width: 700px)").matches ? overlay : secretCard;
+  scrollArea.scrollTop += secretTouchY - touchY;
+  secretTouchY = touchY;
+  event.preventDefault();
+}, { passive: false });
 secretCard.addEventListener("wheel", event => {
   if (!overlay.classList.contains("open")) return;
   event.preventDefault();
   secretCard.scrollTop += event.deltaY;
 }, { passive: false });
-$("#unlockBtn").addEventListener("click", () => { lenis.stop(); overlay.classList.add("open"); overlay.setAttribute("aria-hidden", "false"); setTimeout(() => overlay.classList.add("revealed"), reduced ? 0 : 250); $(".secret-close").focus(); });
+$("#unlockBtn").addEventListener("click", () => { lenis.stop(); overlay.scrollTop = 0; secretCard.scrollTop = 0; overlay.classList.add("open"); overlay.setAttribute("aria-hidden", "false"); setTimeout(() => overlay.classList.add("revealed"), reduced ? 0 : 250); $(".secret-close").focus(); });
 function closeSecret() { overlay.classList.remove("open", "revealed"); overlay.setAttribute("aria-hidden", "true"); lenis.start(); $("#unlockBtn").focus(); }
 $(".secret-close").addEventListener("click", closeSecret);
 
